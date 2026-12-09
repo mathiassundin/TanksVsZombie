@@ -96,6 +96,11 @@ if (document.readyState === 'loading') {
     initializeApplication();
 }
 
+// Block text selection and copying (also Ctrl+A / Ctrl+C) in the whole page
+['selectstart', 'copy', 'cut'].forEach(type => {
+    document.addEventListener(type, e => e.preventDefault());
+});
+
 window.addEventListener('load', () => {
     if (typeof resizeCanvas === 'function') resizeCanvas();
 });

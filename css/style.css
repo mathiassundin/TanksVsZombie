@@ -3,9 +3,16 @@
 body {
     font-family: 'Nunito', sans-serif;
     background-color: #064e3b;
-    user-select: none;
-    -webkit-user-select: none;
     overflow-x: hidden;
+}
+
+/* No text can be selected or copied anywhere in the game, including the
+   long-press menu on iOS. */
+html, body, * {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
 }
 
 h1, h2, h3, .cartoon-font {
