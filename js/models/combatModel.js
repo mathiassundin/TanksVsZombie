@@ -22,8 +22,10 @@ function damageZombie(z, amount, opts = {}) {
     }
 
     if (opts.burn && opts.burn > 0) {
+        // A burn that has run out must not keep its strength for the next one
+        const stillBurning = z.burnTimer > 0;
         z.burnTimer = Math.max(z.burnTimer, 3.0);
-        z.burnDps = Math.max(z.burnDps || 0, opts.burn);
+        z.burnDps = stillBurning ? Math.max(z.burnDps || 0, opts.burn) : opts.burn;
     }
 
     if (z.type === 'boss') {

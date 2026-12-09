@@ -50,6 +50,7 @@ function startNewMatch() {
     state.abilityCooldowns = { mine: 0, airstrike: 0 };
     state.tanks = [];
     state.buildings = [];
+    state.hoverTower = null;
     state.obstacles = map.decorations.map((d, idx) => ({ ...d, id: `obs_${idx}` }));
     state.zombies = [];
     state.projectiles = [];
@@ -108,14 +109,15 @@ function updateGame(rawDt) {
         }
     }
 
-    // Update ability cooldowns
-    if (state.abilityCooldowns.mine > 0) {
-        state.abilityCooldowns.mine = Math.max(0, state.abilityCooldowns.mine - dt);
-        if (state.abilityCooldowns.mine === 0) updateHUD();
-    }
-    if (state.abilityCooldowns.airstrike > 0) {
-        state.abilityCooldowns.airstrike = Math.max(0, state.abilityCooldowns.airstrike - dt);
-        if (state.abilityCooldowns.airstrike === 0) updateHUD();
+    // Update ability cooldowns. Refresh the HUD whenever the shown whole
+    // second changes, so the countdown also ticks between waves.
+    for (const key of ['mine', 'airstrike']) {
+        const before = state.abilityCooldowns[key];
+        if (before > 0) {
+            const after = Math.max(0, before - dt);
+            state.abilityCooldowns[key] = after;
+            if (Math.ceil(after) !== Math.ceil(before)) updateHUD();
+        }
     }
 
     updateWeather(dt);
@@ -177,7 +179,7 @@ function updateGame(rawDt) {
             continue;
         }
 
-        if (state.selectedMap === 'maze' && state.mazePathBlocked && window.TvZMaze) {
+        if (state.selectedMap === 'maze' && state.mazePathBlocked && window.TvZMaze && !window.TvZMaze.canReachExit(z)) {
             const blk = window.TvZMaze.findBlockingTower();
             if (blk) {
                 const bx = blk.x - (TOWER_FOOTPRINT / 2 + 8);

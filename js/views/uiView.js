@@ -118,6 +118,7 @@ function updateHUD() {
     document.getElementById('ui-wave').textContent = state.wave;
     document.getElementById('ui-max-wave').textContent = maxW;
     document.getElementById('ui-speed').textContent = `${state.speedMult}x`;
+    document.getElementById('btn-speed').setAttribute('aria-label', `${currentLang === 'en' ? 'Game speed' : 'Spelhastighet'} ${state.speedMult}x`);
     document.getElementById('ui-auto-wave').textContent = state.autoWave ? 'ON' : 'OFF';
     document.getElementById('hud-map-label').textContent = `${tr.maps[state.selectedMap].name} • ${tr.diffs[state.selectedDiff].name.replace(/^[^\s]+\s/, '')}`;
 
@@ -381,6 +382,7 @@ function renderShopLists() {
                 showToast(tr.toasts.unlockedItem(info.name));
                 updateHUD();
                 renderShopLists();
+                updateUpgradePanel();
                 return;
             }
             if (state.money < def.cost) {

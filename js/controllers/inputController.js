@@ -233,6 +233,7 @@ function sellSelected() {
         const refund = Math.round(tk.totalInvested * 0.7);
         state.money += refund;
         state.tanks = state.tanks.filter(item => item !== tk);
+        if (state.hoverTower === tk) state.hoverTower = null;
         SoundFX.sell();
         spawnFloatingText(tk.x, tk.y, `+${refund} 🪙`, '#facc15');
         deselectAll();
@@ -255,6 +256,7 @@ function sellSelected() {
 }
 
 function clearSelectedObstacle() {
+    if (state.paused || !state.matchStarted) return;
     const obs = state.selectedObstacle;
     if (!obs) return;
     if (state.money < OBSTACLE_CLEAR_COST) {
@@ -405,6 +407,8 @@ function setupInputEventListeners() {
             SoundFX.build();
             showToast(tr.toasts.abilityUnlocked(tr.mineTitle));
             updateHUD();
+            renderShopLists();
+            updateUpgradePanel();
             return;
         }
         if (state.abilityCooldowns.mine > 0) {
@@ -434,6 +438,8 @@ function setupInputEventListeners() {
             SoundFX.build();
             showToast(tr.toasts.abilityUnlocked(tr.airstrikeTitle));
             updateHUD();
+            renderShopLists();
+            updateUpgradePanel();
             return;
         }
         if (state.abilityCooldowns.airstrike > 0) {
@@ -514,6 +520,8 @@ function setupInputEventListeners() {
     
     // Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
+        // Leave browser shortcuts such as Ctrl+S / Ctrl+U alone
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
         if (e.key === 'Escape') {
             if (state.placingItem) exitPlacementMode();
             else if (state.selectedTower || state.selectedBuilding || state.selectedObstacle) deselectAll();

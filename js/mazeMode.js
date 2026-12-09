@@ -11,6 +11,9 @@
     let cachedTanksKey = null;
     // Cells (in pixels) the zombies can still reach while the road is blocked
     let reachableCells = null;
+    // Grid cells ("x,y") from which the exit can still be reached while the
+    // road is blocked: zombies there are already past the wall.
+    let exitReachable = null;
     let cachedBlocker = null;
 
     function isMaze() {
@@ -67,9 +70,11 @@
                 const [cx, cy] = k.split(',').map(Number);
                 return { x: cx * GRID - GRID, y: cy * GRID };
             });
+            exitReachable = floodFrom(end, cols, rows, end.x);
             return null;
         }
         reachableCells = null;
+        exitReachable = null;
 
         const cells = [];
         let cell = end;
@@ -84,6 +89,37 @@
             ...cells.map(c => ({ x: c.x * GRID - GRID, y: c.y * GRID })),
             { x: CANVAS_W + 20, y: CANVAS_H / 2 }
         ];
+    }
+
+    // All free grid cells connected to `origin`, as a Set of "x,y" keys
+    function floodFrom(origin, cols, rows, freeCol) {
+        const seen = new Set([`${origin.x},${origin.y}`]);
+        const queue = [origin];
+        for (let cursor = 0; cursor < queue.length; cursor++) {
+            const current = queue[cursor];
+            for (const [dx, dy] of [[1, 0], [0, -1], [0, 1], [-1, 0]]) {
+                const nx = current.x + dx;
+                const ny = current.y + dy;
+                const k = `${nx},${ny}`;
+                if (nx < 0 || nx >= cols || ny < 0 || ny >= rows || seen.has(k)) continue;
+                if (nx !== freeCol && isRoadBlockedCell(nx * GRID - GRID, ny * GRID)) continue;
+                seen.add(k);
+                queue.push({ x: nx, y: ny });
+            }
+        }
+        return seen;
+    }
+
+    // True while the road is blocked for a zombie that is already on the exit
+    // side of the wall: it keeps walking to the exit instead of turning back.
+    function canReachExit(z) {
+        if (!exitReachable) return false;
+        // Clamp to the grid: the first and last waypoints lie just outside it
+        const cols = Math.ceil(CANVAS_W / GRID) + 2;
+        const rows = Math.ceil(CANVAS_H / GRID);
+        const cx = Math.max(0, Math.min(cols - 1, Math.round((z.x + GRID) / GRID)));
+        const cy = Math.max(0, Math.min(rows - 1, Math.round(z.y / GRID)));
+        return exitReachable.has(`${cx},${cy}`);
     }
 
     // The blocking wall is made of the towers/buildings that touch the area the
@@ -127,7 +163,7 @@
 
         // Only zombies that have actually reached the tower can damage it.
         const damage = state.zombies.reduce((sum, z) => {
-            if (z.hp <= 0 || Math.hypot(z.x - tower.x, z.y - tower.y) > ATTACK_REACH + z.radius) return sum;
+            if (z.hp <= 0 || canReachExit(z) || Math.hypot(z.x - tower.x, z.y - tower.y) > ATTACK_REACH + z.radius) return sum;
             return sum + (z.type === 'boss' ? 95 : z.type === 'giant' ? 38 : 22);
         }, 0) * dt;
         if (damage <= 0) return;
@@ -212,6 +248,11 @@
             }
         } else {
             state.mazePathBlocked = true;
+            // Zombies past the wall keep the last open path; let them rejoin
+            // it without walking through a tower.
+            for (const z of state.zombies) {
+                if (canReachExit(z)) z.wpIndex = pickRejoinIndex(map.waypoints, z);
+            }
         }
         return path;
     }
@@ -258,7 +299,8 @@
             updateMazePath,
             pickRejoinIndex,
             attackBlockingTower,
-            findBlockingTower
+            findBlockingTower,
+            canReachExit
         };
     }
 
